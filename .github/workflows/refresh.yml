@@ -1,0 +1,32 @@
+name: refresh
+on:
+  schedule:
+    - cron: "11,26,41,56 * * * *"
+  workflow_dispatch:
+    inputs:
+      now:
+        description: "Send a copy even if the current one is fresh"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - run: node run.mjs
+        env:
+          APP_KEY: ${{ secrets.APP_KEY }}
+          SETTINGS: ${{ secrets.SETTINGS }}
+          GH_TOKEN: ${{ github.token }}
+          NOW: ${{ inputs.now }}
