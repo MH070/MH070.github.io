@@ -1,7 +1,7 @@
 name: refresh
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "1,11,21,31,41,51 * * * *"
   workflow_dispatch:
     inputs:
       now:
@@ -16,7 +16,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 9
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
