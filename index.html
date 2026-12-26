@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wT04u9dkw7r0VGsnvsAqmgmXitEaDVN8lB84ZRTTgjA='; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<title>Price List</title>
+<style>
+/* Layout: catalogue tool. Compact header, sticky search bar, dense price table that folds into cards on phones.
+   The page carries no company or product name: the title, sub-line, column names and source come with the data. */
+:root{
+  --bg:#F3F6F7; --surface:#FFFFFF; --head:#E4EEF0; --ink:#12232A; --muted:#5A6B72; --line:#D8E1E4;
+  --accent:#0B6B74; --accent-ink:#FFFFFF; --accent-soft:#E0F0F1; --row-hover:#F2F8F9;
+  --ok:#1E8A4A; --warn:#A86200; --bad:#C23B2A; --hl:#FCE7A6;
+  --f-display:"Space Grotesk", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --f-body:"Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){ :root{
+  --bg:#0D1518; --surface:#131F24; --head:#10242A; --ink:#E2ECEE; --muted:#93A5AB; --line:#25363C;
+  --accent:#5DBDC6; --accent-ink:#06282C; --accent-soft:#163238; --row-hover:#18282E;
+  --ok:#4CC27F; --warn:#E5A64A; --bad:#F0745C; --hl:#5C4A10; color-scheme:dark } }
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--f-body);-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{background:var(--head);border-bottom:1px solid var(--line)}
+header.top .wrap{padding-block:26px 18px;display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px 24px}
+.htxt{display:grid;gap:6px;min-width:0;flex:1 1 340px}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font-family:var(--f-display);font-weight:600;font-size:clamp(24px,4vw,32px);line-height:1.15;margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:0}
+.facts{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:6px;font-variant-numeric:tabular-nums}
+.facts b{font-weight:600;color:var(--ink)}
+.facts span{color:var(--muted)}
+.hact{display:flex;align-items:center;gap:12px;flex:none;padding-top:2px}
+.upd{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.upd span{text-transform:lowercase}
+.rf{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 15px;border:1px solid var(--accent);border-radius:10px;background:var(--accent);color:var(--accent-ink);font:600 13.5px var(--f-body);cursor:pointer}
+.rf svg{width:16px;height:16px;flex:none}
+.rf:active{transform:scale(.98)}
+.rf.spin svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar .wrap{padding-block:12px;display:grid;gap:10px}
+.row1{display:grid;grid-template-columns:minmax(0,1fr) 200px 210px;gap:10px}
+.search{position:relative;min-width:0}
+.search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--muted);pointer-events:none}
+input[type=search],select{width:100%;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:16px var(--f-body);padding:0 12px}
+input[type=search]{padding-left:40px}
+input:focus,select:focus,button:focus-visible,tr.row:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.row2{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;height:34px;padding:0 12px;font:500 13px var(--f-body);cursor:pointer;display:inline-flex;align-items:center;gap:7px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip .n{color:var(--muted);font-weight:400}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chip[aria-pressed=true] .n{color:inherit;opacity:.85}
+.count{margin-left:auto;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.banner{border:1px solid var(--warn);border-radius:10px;padding:9px 12px;font-size:13px;font-weight:500;color:var(--warn);background:var(--surface)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}
+.d-in{background:var(--ok)} .d-low{background:var(--warn)} .d-out{background:var(--bad)}
+main .wrap{padding-block:16px 8px}
+.tablebox{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:840px}
+th{font:600 11.5px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;padding:0;border-bottom:1px solid var(--line);white-space:nowrap}
+th button{all:unset;display:block;padding:11px 12px;cursor:pointer;width:100%;box-sizing:border-box}
+th button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+th.num button{text-align:right}
+th[aria-sort] button{color:var(--accent)}
+td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.row{cursor:pointer}
+tr.row:hover td{background:var(--row-hover)}
+tr.row.open td{background:var(--accent-soft);border-bottom-color:transparent}
+.nm{font-weight:500;line-height:1.35;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:2px 10px;margin-top:3px;font-size:12px;color:var(--muted)}
+.code{font:11.5px var(--f-mono)}
+.unit{font:500 12px var(--f-mono);color:var(--muted)}
+.use{margin-top:2px;font-size:12.5px;line-height:1.35;color:var(--ink);opacity:.82}
+.ups{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.bd{font-size:11px;font-weight:600;line-height:1;padding:3px 7px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.b-bad{color:var(--bad)} .b-ok{color:var(--ok)} .b-warn{color:var(--warn)} .b-new{color:var(--accent)} .b-in{color:var(--muted)}
+.pk{display:block;margin-top:2px;max-width:190px;font-size:11.5px;line-height:1.3;color:var(--muted);overflow-wrap:anywhere}
+.av{display:inline-flex;align-items:center;gap:7px}
+.sw{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.sw-low{color:var(--warn)} .sw-out{color:var(--bad)} .sw-sv{color:var(--muted)}
+.pr b{font-weight:600;font-size:14.5px}
+.src{display:block;font-size:11px;color:var(--warn);font-weight:500}
+.neg{color:var(--bad);font-weight:600}
+.na{color:var(--muted);opacity:.55}
+mark{background:var(--hl);color:inherit;border-radius:2px;padding:0 1px}
+tr.det td{background:var(--accent-soft);padding:2px 12px 14px}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px 24px;font-size:13px}
+.dl{display:block;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.dact{display:flex;align-items:end}
+.btn{border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:8px;height:36px;padding:0 14px;font:600 13px var(--f-body);cursor:pointer}
+.btn:hover,.btn.fill{background:var(--accent);color:var(--accent-ink)}
+.btn.fill{height:44px;border-radius:10px;font-size:14px}
+.more{display:flex;justify-content:center;padding:14px 0}
+.empty{padding:40px 16px;text-align:center;color:var(--muted)}
+.empty p{margin:0 0 12px}
+footer .wrap{padding-block:18px 36px;color:var(--muted);font-size:12.5px}
+footer h2{font:600 13px var(--f-body);color:var(--ink);margin:0 0 8px}
+footer ul{margin:0;padding-left:18px;display:grid;gap:4px;max-width:900px}
+footer .src-line{margin-top:12px}
+.state{text-align:center;padding:56px 16px;color:var(--muted)}
+.state p{margin:0 0 14px}
+.spinner{width:36px;height:36px;margin:0 auto 14px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:spin .9s linear infinite}
+.pin{max-width:340px;margin:36px auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px;display:grid;gap:12px;text-align:center}
+.pin b{font:600 17px var(--f-display)}
+.pin p{margin:0;font-size:13px;color:var(--muted);line-height:1.5}
+.pin input{width:100%;height:48px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);text-align:center;font:600 22px var(--f-body);letter-spacing:.3em;padding:0 12px}
+.pin.wide{max-width:460px}
+.pin.wide input{font:16px var(--f-body);letter-spacing:0;text-align:left}
+.err{color:var(--bad);font-size:13px;font-weight:600}
+.ptoast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);opacity:0;z-index:20;
+  background:var(--ink);color:var(--bg);border-radius:999px;padding:9px 16px;font-size:13px;font-weight:600;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
+.ptoast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (max-width:840px){
+  .pk{max-width:none}
+  header.top .wrap{padding-block:20px 16px}
+  .hact{flex-direction:row-reverse;width:100%;justify-content:flex-end}
+  .bar{position:static}
+  .row1{grid-template-columns:1fr 1fr}
+  .search{grid-column:1/-1}
+  .count{margin-left:0;width:100%}
+  .tablebox{background:transparent;border:0;border-radius:0;overflow:visible}
+  table{min-width:0}
+  thead{display:none}
+  table,tbody,tr,td{display:block}
+  tr.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
+  tr.row.open{border-radius:12px 12px 0 0;margin-bottom:0;border-bottom:0}
+  tr.row td,tr.row:hover td,tr.row.open td{padding:0;border:0;background:transparent}
+  tr.row.open{background:var(--accent-soft)}
+  td.c-item{grid-column:1/-1}
+  tr.row td[data-l]::before{content:attr(data-l);display:block;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:1px}
+  .num{text-align:left}
+  tr.det{margin-bottom:8px}
+  tr.det td{border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;padding:4px 14px 14px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="htxt">
+    <div class="eyebrow" id="brand"></div>
+    <h1 id="h1">Price List</h1>
+    <p class="sub" id="sub">Prices and stock</p>
+    <div class="facts" id="facts"></div>
+  </div>
+  <div class="hact">
+    <span class="upd">Updated <span id="rfl">--:--</span></span>
+    <button class="rf" id="rf" type="button" aria-label="Refresh now">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>Refresh
+    </button>
+  </div>
+</div></header>
+<div id="app" hidden>
+<div class="bar"><div class="wrap">
+  <div class="row1">
+    <label class="search" for="q">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+      <input id="q" type="search" placeholder="Search item, code or use (fever, cough)" autocomplete="off" spellcheck="false" aria-label="Search items">
+    </label>
+    <select id="cat" aria-label="Category"></select>
+    <select id="sort" aria-label="Sort">
+      <option value="name">Name A to Z</option>
+      <option value="price-asc">Price: low to high</option>
+      <option value="price-desc">Price: high to low</option>
+      <option value="avail">Most available</option>
+      <option value="margin">Highest margin</option>
+    </select>
+  </div>
+  <div class="row2">
+    <div class="seg" role="group" aria-label="Stock">
+      <button class="chip" type="button" data-s="all" aria-pressed="true">All <span class="n" id="n-all"></span></button>
+      <button class="chip" type="button" data-s="avail" aria-pressed="false"><span class="dot d-in"></span>Available <span class="n" id="n-avail"></span></button>
+      <button class="chip" type="button" data-s="low" aria-pressed="false"><span class="dot d-low"></span>Low stock <span class="n" id="n-low"></span></button>
+      <button class="chip" type="button" data-s="out" aria-pressed="false"><span class="dot d-out"></span>Out of stock <span class="n" id="n-out"></span></button>
+      <button class="chip" type="button" data-s="upd" aria-pressed="false" title="Cost and price changes, new items and restocks">Updates <span class="n" id="n-upd"></span></button>
+    </div>
+    <div class="count" id="count" aria-live="polite"></div>
+  </div>
+  <div class="banner" id="warnb" hidden></div>
+</div></div>
+<main><div class="wrap">
+  <div class="tablebox">
+    <table>
+      <thead><tr>
+        <th data-k="name"><button type="button">Item</button></th>
+        <th><button type="button" tabindex="-1">Unit and pack</button></th>
+        <th class="num" data-k="avail"><button type="button">Available</button></th>
+        <th class="num"><button type="button" tabindex="-1" id="th-cost">Cost</button></th>
+        <th class="num" data-k="price"><button type="button" id="th-price">Price</button></th>
+        <th class="num" data-k="margin"><button type="button" title="Margin on the price: (price - cost) / price">Margin</button></th>
+        <th class="num"><button type="button" tabindex="-1" id="th-rrp">RRP</button></th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="empty" id="empty" hidden><p id="emptyMsg"></p><button class="btn" type="button" id="clear">Clear search and filters</button></div>
+  </div>
+  <div class="more" id="moreBox" hidden><button class="btn" type="button" id="more"></button></div>
+</div></main>
+<footer><div class="wrap">
+  <h2>How to read this list</h2>
+  <ul id="notes"></ul>
+  <p class="src-line" id="srcline"></p>
+</div></footer>
+</div>
+<div class="wrap">
+  <div class="state" id="loading"><div class="spinner"></div>Loading prices…</div>
+  <div class="state" id="error" hidden><p id="errMsg"></p><button class="btn" type="button" id="retry">Try again</button></div>
+  <form class="pin" id="pin" hidden>
+    <b id="pinTitle">Enter the access PIN</b>
+    <p id="pinHelp" hidden></p>
+    <input id="pinIn" inputmode="numeric" autocomplete="one-time-code" aria-label="PIN">
+    <div class="err" id="pinErr" hidden>That PIN is not right.</div>
+    <button class="btn fill" type="submit">Open price list</button>
+  </form>
+</div>
+<div class="ptoast" id="toast" role="status"></div>
+
+<script>
+(function () {
+  "use strict";
+  // Two hosts, one page. Inside Google Apps Script the data comes from the server (getData).
+  // Anywhere else the page is a static site: it reads meta.json and data.bin from its own folder
+  // and decrypts data.bin in the browser with the key that arrived in the link (#k=...).
+  var GAS = !!(window.google && google.script && google.script.run);
+  var PAGE = 200, POLL_MS = (GAS ? 5 : 2) * 60 * 1000;
+  var nf0 = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
+  var nf2 = new Intl.NumberFormat("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  var nf1 = new Intl.NumberFormat("en", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  var MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  var ST = { "in": "In stock", low: "Low", out: "Out" };
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var tc = function (g) {  // "USB CABLES" -> "USB Cables", "HOME & GARDEN" -> "Home & Garden"
+    return String(g).split(" ").map(function (w) { return w.length <= 3 && /^[A-Z]+$/.test(w) ? w : w.charAt(0) + w.slice(1).toLowerCase(); }).join(" ");
+  };
+  var fd = function (s) { if (!s) return ""; var p = String(s).slice(0, 10).split("-"); return esc(+p[2] + " " + MON[+p[1] - 1] + " " + p[0]); };
+
+  var D = null, IT = [], shown = [];
+  var CUR = "", PL = "Price";   // the currency and the name of the price column come with the data
+  var skew = 0;                 // server clock minus this device's clock (static site only)
+  function now() { return Date.now() + skew; }
+  // How old the data may get before the page says so: two and a half update intervals, at least 40 minutes.
+  function staleMs() { return Math.max(40, 2.5 * (+(D && D.meta.refresh_minutes) || 15)) * 60000; }
+  function fail(msg) { var e = new Error(msg); e.shown = true; return e; }   // an error whose text is meant for the viewer
+  var st = { toks: [], cat: "", stock: "all", sort: "name", limit: PAGE, open: null, busy: false, locked: false, offline: false, again: null };
+  var pin = "";
+  try { pin = sessionStorage.getItem("pl_pin") || ""; } catch (e) {}
+
+  // static site: the key from the link, 32 bytes written as 64 hex characters
+  var KEY = "", STORE = "pl-key:" + location.pathname;   // every site of one account shares storage, hence the path
+  var LINK = "";                    // the key that came with the link (address bar or pasted); KEY is the one in use
+  var RK = { key: "", got: -1 };    // what the link held, for the message when it was cut short
+  var tried = {};                   // keys that failed since the last success
+  var lastT = 0, deadT = 0;         // newest copy seen on the server; the copy no key could open
+  // The first 64 hex characters after k= (or k%3D), in any case. Whatever follows is ignored, so a full
+  // stop or a word that a chat app glued to the end of the link does no harm.
+  // got: how many key characters arrived (-1: no k= at all).
+  function readKey(v) {
+    v = String(v || "");
+    var m = /(?:^|[#&?\s]|%23)k(?:=|%3D)([0-9a-f]*)/i.exec(v);
+    if (!m) { m = /^\s*([0-9a-f]{64})\s*$/i.exec(v); return m ? { key: m[1].toLowerCase(), got: 64 } : { key: "", got: -1 }; }
+    return m[1].length >= 64 ? { key: m[1].slice(0, 64).toLowerCase(), got: 64 } : { key: "", got: m[1].length };
+  }
+  function hex(v) { var a = new Uint8Array(32); for (var i = 0; i < 32; i++) a[i] = parseInt(v.substr(i * 2, 2), 16); return a; }
+  // The key is also kept on the device, only as a fallback for a link that arrives without it.
+  function saved() { try { return readKey("k=" + (localStorage.getItem(STORE) || "")).key; } catch (e) { return ""; } }
+  function remember(k) { try { if (k) localStorage.setItem(STORE, k); else localStorage.removeItem(STORE); } catch (e) {} }
+  // what the form says when the page cannot open the list
+  function ask(kind, got) {
+    var t = {
+      none: ["This link is incomplete", "Go back to the message you received and tap the link there. Or copy the whole link and paste it here."],
+      cut: ["Part of the link is missing", "It was cut short when it was copied or forwarded. Open it again from the original message, or paste the whole link here. (Code K-" + got + ")"],
+      dead: ["This link does not open the list", "If you were just sent this link, wait a few minutes: this page opens the list by itself as soon as it is ready. Otherwise ask the person who sent it for a new link, then open it or paste it here."]
+    }[kind];
+    mode("link");
+    $("pinTitle").textContent = t[0];
+    $("pinHelp").textContent = t[1];
+  }
+
+  var DOWN = "The price list is not available right now. Try again in a few minutes.";
+  var BAD = {};   // the file arrived whole, but the key does not open it
+  // A download with a time limit, so a stalled connection cannot stop the polling for good.
+  function get(url, bin) {
+    var ac = window.AbortController ? new AbortController() : null;
+    var h = ac ? setTimeout(function () { ac.abort(); }, 30000) : 0;
+    return fetch(url, ac ? { cache: "no-store", signal: ac.signal } : { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw fail(DOWN);
+      if (!bin) {
+        // A phone clock that is out would hide, or invent, the "not updated" warning: lean on the server's clock then.
+        var srv = Date.parse(r.headers.get("date") || ""), off = srv ? srv - Date.now() : 0;
+        skew = Math.abs(off) > 2 * 60000 ? off : 0;
+      }
+      return bin ? r.arrayBuffer() : r.json();
+    }).then(function (v) { clearTimeout(h); return v; }, function (e) { clearTimeout(h); throw e; });
+  }
+  function getBin(t, again) {
+    return get("data.bin?t=" + encodeURIComponent(t) + (again ? "&r=" + Date.now() : ""), true).then(function (buf) {
+      var b = new Uint8Array(buf);
+      if (b.length < 33 || b[0] !== 77 || b[1] !== 80 || b[2] !== 76 || (b[3] !== 49 && b[3] !== 50) || (b[3] === 50 && b.length < 61)) throw fail("Close this page and open the link again.");   // neither "MPL1" nor "MPL2"
+      return b;
+    });
+  }
+  // "MPL1": the key from the link opens the list. "MPL2": the list also needs a password. The file then starts with
+  // a 16-byte proof that the link is right, and the list sits under a key made from the link key and the password.
+  var PW = "", K2 = null, K2of = "", NEEDPW = {}, BADPW = {}, ROUNDS = 600000, PWS = "pl-pw:" + location.pathname;
+  var WRONGPW = "That password is not right. If it was changed recently, use the new one or try again in a few minutes.";
+  try { PW = sessionStorage.getItem(PWS) || ""; } catch (e) {}
+  function unlock(b) {
+    var kb = hex(KEY), aad = b.subarray(0, 4), pw2 = b[3] === 50;
+    return crypto.subtle.importKey("raw", kb, "AES-GCM", false, ["decrypt"]).then(function (k) {
+      return crypto.subtle.decrypt({ name: "AES-GCM", iv: b.subarray(4, 16), additionalData: aad }, k, pw2 ? b.subarray(16, 32) : b.subarray(16));
+    }).then(function (plain) {
+      if (!pw2) return new TextDecoder().decode(plain);
+      if (!PW) throw NEEDPW;
+      var id = KEY + "\n" + PW;
+      var key2 = K2 && K2of === id ? Promise.resolve(K2) :
+        crypto.subtle.importKey("raw", new TextEncoder().encode(PW), "PBKDF2", false, ["deriveKey"]).then(function (base) {
+          return crypto.subtle.deriveKey({ name: "PBKDF2", salt: kb, iterations: ROUNDS, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+        }).then(function (k2) { K2 = k2; K2of = id; return k2; });
+      return key2.then(function (k2) {
+        return crypto.subtle.decrypt({ name: "AES-GCM", iv: b.subarray(32, 44), additionalData: aad }, k2, b.subarray(44));
+      }).then(function (p2) { return new TextDecoder().decode(p2); }, function () { throw BADPW; });
+    }, function () { throw BAD; });
+  }
+  // the form asks for the link, or for the password when the list has one
+  var MODE = "";
+  function mode(m) {
+    if (GAS || MODE === m) return;
+    MODE = m;
+    var pi = $("pinIn"), pw = m === "pw";
+    pi.value = ""; $("pinErr").hidden = true;
+    $("pin").classList.toggle("wide", !pw);
+    pi.type = pw ? "password" : "text";
+    pi.setAttribute("inputmode", pw ? "text" : "url"); pi.setAttribute("autocomplete", pw ? "current-password" : "off");
+    pi.setAttribute("autocapitalize", "off"); pi.setAttribute("spellcheck", "false");
+    pi.setAttribute("aria-label", pw ? "Password" : "Link"); pi.setAttribute("placeholder", pw ? "Password" : "Paste the link here");
+    $("pinHelp").hidden = false;
+    $("pinErr").textContent = pw ? WRONGPW : "That is not the complete link. Copy the whole link from the message and paste it again.";
+    if (pw) { $("pinTitle").textContent = "Enter the password"; $("pinHelp").textContent = "This list is protected. Ask the person who sent you the link for the password."; }
+  }
+  // Resolves to the JSON text, to null when nothing newer has been published, or to a needPin answer.
+  function staticCall() {
+    if (!KEY) return Promise.resolve('{"needPin":true}');
+    if (!(window.crypto && crypto.subtle && window.TextDecoder)) {
+      return Promise.reject(fail("This browser cannot open the list. Open the link in Chrome or Safari."));
+    }
+    return get("meta.json?t=" + Date.now()).then(function (m) {
+      if (!m || typeof m.t !== "number") throw fail(DOWN);
+      st.offline = false; lastT = m.t;
+      if (D && m.t <= D.meta.as_at_ms) return null;   // the same copy, or a server still handing out an older one
+      // A wrong key, a wrong password and a damaged download fail in the same way, so download once more before blaming either.
+      return getBin(m.t).then(unlock).catch(function (e) {
+        if (e !== BAD && e !== BADPW) throw e;
+        return getBin(m.t, true).then(unlock);
+      }).catch(function (e) {
+        if (e === NEEDPW) return '{"needPin":true,"pw":true}';
+        if (e === BADPW) return '{"needPin":true,"pw":true,"wrongPin":true}';
+        if (e === BAD) return '{"needPin":true,"wrongPin":true}';
+        throw e;
+      });
+    });
+  }
+  function call(opts) {
+    if (!GAS) return staticCall();
+    return new Promise(function (res, rej) {
+      // A call that never answers (phone locked, connection dropped) must not stop the refreshing for good.
+      var h = setTimeout(function () { rej(new Error("The price list did not answer. Try again.")); }, 90000);
+      google.script.run.withSuccessHandler(function (v) { clearTimeout(h); res(v); })
+        .withFailureHandler(function (e) { clearTimeout(h); rej(e); }).getData(opts);
+    });
+  }
+  function toast(t) { var el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(function () { el.classList.remove("show"); }, 2400); }
+  function show(which) { ["app", "loading", "error", "pin"].forEach(function (k) { $(k).hidden = k !== which; }); }
+
+  // The form is up: polling stops, and everything that came from the list leaves the screen.
+  function lock(wrong) {
+    st.locked = true; D = null; IT = []; shown = []; st.open = null; CUR = ""; PL = "Price";
+    $("rows").innerHTML = ""; $("cat").innerHTML = ""; $("notes").innerHTML = ""; $("facts").innerHTML = "";
+    $("brand").textContent = ""; $("h1").textContent = "Price List"; $("sub").textContent = "Prices and stock"; document.title = "Price List";
+    $("rfl").textContent = "--:--"; $("srcline").textContent = ""; $("count").textContent = ""; $("warnb").hidden = true;
+    ["all", "avail", "low", "out"].forEach(function (k) { $("n-" + k).textContent = ""; });
+    heads();
+    var up = !$("pin").hidden;   // the form is already showing (a background check): leave what is being typed alone
+    show("pin");
+    if (!up || wrong) $("pinErr").hidden = !wrong;
+    if (!up) { $("pinIn").value = ""; $("pinIn").focus(); }
+  }
+  // the column names carry the currency and the name of the price, both from the data
+  function heads() {
+    var cur = CUR ? " (" + CUR.trim() + ")" : "";
+    $("th-cost").textContent = "Cost" + cur; $("th-price").textContent = PL + cur; $("th-rrp").textContent = "RRP" + cur;
+  }
+
+  function load(force, quiet) {
+    if (st.busy) { if (!quiet) st.again = [force, quiet]; return Promise.resolve(); }   // runs once the current one ends
+    st.busy = true;
+    $("rf").classList.add("spin");
+    if (!D && !quiet) show("loading");
+    var before = D && D.meta.as_at_ms;
+    return call({ force: !!force, pin: pin }).then(function (s) {
+      var d = s == null ? null : JSON.parse(s);
+      if (d && d.needPin) {
+        if (!GAS && d.pw) {   // the link is right: the password is missing, or it is not the right one
+          if (d.wrongPin) { PW = ""; try { sessionStorage.removeItem(PWS); } catch (e) {} }
+          tried = {}; deadT = lastT; remember(KEY);   // deadT: look again when a newer copy appears (the password may have been changed or removed)
+          mode("pw"); $("pinErr").textContent = WRONGPW; lock(!!d.wrongPin);
+          return;
+        }
+        if (!GAS && d.wrongPin) {
+          // This key did not open the list. Try the other key the page knows (the one in the link, the one saved
+          // on this device) before giving up: after a change of link either of them can be the one that works.
+          tried[KEY] = 1;
+          var fromLink = KEY === LINK;
+          if (saved() === KEY) remember("");   // a saved key that has stopped working is forgotten
+          var alt = [LINK, saved()].filter(function (k) { return k && !tried[k]; })[0];
+          if (alt) { KEY = alt; st.busy = false; return load(force, quiet); }
+          tried = {}; deadT = lastT;
+          if (!fromLink && RK.got < 64) ask(RK.got >= 0 ? "cut" : "none", RK.got);   // the link itself was incomplete
+          else ask("dead");
+        }
+        lock(GAS && d.wrongPin);
+        return;
+      }
+      if (d && !(d.meta && typeof d.meta.as_at_ms === "number" && Array.isArray(d.items) && Array.isArray(d.notes) &&
+          d.items.every(function (x) { return x && typeof x.c === "string" && typeof x.n === "string"; }))) throw fail(DOWN);
+      if (d && !GAS && D && d.meta.as_at_ms <= D.meta.as_at_ms) d = null;   // not newer than what is on screen
+      if (!d) {
+        if (force) toast(!GAS && D && now() - D.meta.as_at_ms > staleMs() ? "No newer update yet" : "Already up to date");
+        warn(); return;
+      }
+      try { if (pin) sessionStorage.setItem("pl_pin", pin); } catch (e) {}
+      if (!GAS) {
+        tried = {}; deadT = 0;
+        remember(KEY);
+        // A link that arrived without its key, or with part of it, is completed, so reload and bookmarks keep working.
+        // A complete key in the address bar is left alone: after a change of link it may be the newer one.
+        if (!readKey(location.hash).key) { try { history.replaceState(null, "", "#k=" + KEY); } catch (e) {} }
+      }
+      var prevD = D, prevIT = IT;
+      try { take(d); } catch (e) { D = prevD; IT = prevIT; throw fail(DOWN); }   // all or nothing
+      st.locked = false;
+      if (force) toast(d.meta.refresh_error ? "Could not reach ERPNext. Showing the last update." :
+        (d.meta.as_at_ms === before ? "Already up to date" : "Updated " + timeOf(d.meta.as_at_ms)));
+    }).catch(function (err) {
+      if (!GAS) st.offline = true;
+      if (D) { if (!quiet) toast("Could not refresh. Showing the last update."); return; }
+      if (st.locked) { show("pin"); return; }   // the link form stays up; the next look tries again
+      $("errMsg").textContent = GAS ? ((err && err.message) || "Could not load the price list.") :
+        (err && err.shown ? err.message : "Cannot reach the list. Check your internet connection.");
+      show("error");
+    }).then(function () {
+      st.busy = false; $("rf").classList.remove("spin"); tick();
+      var a = st.again; st.again = null;
+      if (a) load(a[0], a[1]);
+    });
+  }
+
+  function take(d) {
+    var keepOpen = st.open;
+    D = d; IT = d.items;
+    IT.forEach(function (it, i) {
+      it.i = i;
+      it.h = (it.n + " " + it.c + " " + it.g + (it.fn ? " " + it.fn : "")).toUpperCase();
+      it.h2 = it.h.replace(/[^A-Z0-9]/g, "");
+      it.m = it.p != null && it.k != null && it.p > 0 ? (it.p - it.k) / it.p * 100 : null;
+      // updates: [badge class, words]. kcp / pcp = cost / price change in percent
+      it.up = []; it.kcp = null; it.pcp = null;
+      var day = function (x) { return typeof x === "string" && /^\d{4}-\d\d-\d\d$/.test(x); }, short = function (x) { return fd(x).replace(/ \d{4}$/, ""); };
+      if (Array.isArray(it.kc) && it.k != null && it.kc[0] > 0 && day(it.kc[1])) {
+        it.kcp = (it.k - it.kc[0]) / it.kc[0] * 100;
+        it.up.push([it.kcp > 0 ? "b-bad" : "b-ok", "Cost " + (it.kcp > 0 ? "up " : "down ") + nf1.format(Math.abs(it.kcp)) + "%"]);
+      }
+      if (Array.isArray(it.pc) && it.p != null && it.pc[0] > 0 && day(it.pc[1])) {
+        it.pcp = (it.p - it.pc[0]) / it.pc[0] * 100;
+        it.up.push([it.pcp > 0 ? "b-warn" : "b-ok", "Price " + (it.pcp > 0 ? "up " : "down ") + nf1.format(Math.abs(it.pcp)) + "%"]);
+      }
+      if (day(it.nw)) it.up.push(["b-new", "Added " + short(it.nw)]); else it.nw = null;
+      if (day(it.rs)) it.up.push(["b-in", "Restocked " + short(it.rs)]); else it.rs = null;
+      it.ur = it.kcp > 0 ? 0 : it.kcp != null ? 1 : it.pcp != null ? 2 : it.nw ? 3 : 4;
+    });
+    st.open = null;
+    if (keepOpen != null) IT.forEach(function (it) { if (it.c === keepOpen) st.open = it.c; });
+    CUR = d.meta.cur ? String(d.meta.cur) + " " : "";
+    PL = d.meta.price_label ? String(d.meta.price_label) : "Price";
+    var brand = d.meta.brand == null ? "" : String(d.meta.brand).trim();
+    $("brand").textContent = brand;
+    $("h1").textContent = d.meta.price_label ? PL.replace(/(^|\s)[a-z]/g, function (c) { return c.toUpperCase(); }) + " List" : "Price List";
+    document.title = (brand ? brand + " " : "") + "Price List";
+    $("sub").textContent = (d.meta.prepared_for ? "Prepared for " + d.meta.prepared_for + ". " : "") +
+      "Stock and prices as at " + d.meta.as_at_label + ", taken from ERPNext." + (d.meta.sub ? " " + d.meta.sub + "." : "");
+    var n = { av: 0, low: 0, out: 0 };
+    IT.forEach(function (it) { if (it.s === "out") n.out++; else { n.av++; if (it.s === "low") n.low++; } });
+    $("facts").innerHTML = "<span><b>" + nf0.format(IT.length) + "</b> items</span><span><b>" + nf0.format(n.av) + "</b> available now</span>" +
+      "<span><b>" + nf0.format(n.low) + "</b> low stock</span><span><b>" + nf0.format(n.out) + "</b> out of stock</span>";
+    $("notes").innerHTML = d.notes.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("");
+    $("srcline").textContent = "Source: " + (d.meta.source || "ERPNext") + ". Last update " + d.meta.as_at_label + ".";
+    heads();
+    warn();
+    cats();
+    show("app");
+    apply(true);
+  }
+
+  // one amber line above the list: the server could not refresh, or no new copy has arrived for a while
+  function warn() {
+    if (!D) return;
+    var msg = "";
+    if (D.meta.refresh_error) msg = "Could not reach ERPNext on the last refresh. Showing data from " + D.meta.as_at_label + ".";
+    else if (!GAS && now() - D.meta.as_at_ms > staleMs()) msg = st.offline
+      ? "Cannot check for updates. Showing data from " + D.meta.as_at_label + ". Check your internet connection."
+      : "Not updated since " + D.meta.as_at_label + ". New updates are not arriving. Prices and stock may have changed.";
+    $("warnb").hidden = !msg;
+    $("warnb").textContent = msg;
+  }
+
+  function cats() {
+    var c = {};
+    IT.forEach(function (it) { c[it.g] = (c[it.g] || 0) + 1; });
+    if (st.cat && !c[st.cat]) st.cat = "";
+    $("cat").innerHTML = '<option value="">All categories</option>' + Object.keys(c).sort().map(function (g) {
+      return '<option value="' + esc(g) + '">' + esc(g.charAt(0) + g.slice(1).toLowerCase()) + " (" + nf0.format(c[g]) + ")</option>";
+    }).join("");
+    $("cat").value = st.cat;
+  }
+
+  function tokMatch(it) {
+    for (var j = 0; j < st.toks.length; j++) {
+      var t = st.toks[j];
+      if (it.h.indexOf(t) < 0) { var t2 = t.replace(/[^A-Z0-9]/g, ""); if (!t2 || it.h2.indexOf(t2) < 0) return false; }
+    }
+    return true;
+  }
+  function hl(s) {
+    if (!st.toks.length) return esc(s);
+    var U = s.toUpperCase(), r = [];
+    if (U.length !== s.length) return esc(s);   // a letter that grows when upper-cased would shift the marks
+    st.toks.forEach(function (t) { var k = U.indexOf(t); while (t && k >= 0) { r.push([k, k + t.length]); k = U.indexOf(t, k + t.length); } });
+    if (!r.length) return esc(s);
+    r.sort(function (a, b) { return a[0] - b[0]; });
+    var mg = [];
+    r.forEach(function (x) { var l = mg[mg.length - 1]; if (l && x[0] <= l[1]) l[1] = Math.max(l[1], x[1]); else mg.push([x[0], x[1]]); });
+    var o = "", p = 0;
+    mg.forEach(function (x) { o += esc(s.slice(p, x[0])) + "<mark>" + esc(s.slice(x[0], x[1])) + "</mark>"; p = x[1]; });
+    return o + esc(s.slice(p));
+  }
+  var nl = function (x, y) { return (x == null) - (y == null); };
+  var SORTS = {
+    name: function (a, b) { return a.n < b.n ? -1 : a.n > b.n ? 1 : 0; },
+    "price-asc": function (a, b) { return nl(a.p, b.p) || a.p - b.p || SORTS.name(a, b); },
+    "price-desc": function (a, b) { return nl(a.p, b.p) || b.p - a.p || SORTS.name(a, b); },
+    avail: function (a, b) { return b.a - a.a || SORTS.name(a, b); },
+    margin: function (a, b) { return nl(a.m, b.m) || b.m - a.m || SORTS.name(a, b); }
+  };
+
+  // The Updates view opens with cost increases first, the biggest at the top.
+  function upSort(a, b) { return a.ur - b.ur || Math.abs(b.kcp || 0) - Math.abs(a.kcp || 0) || SORTS.name(a, b); }
+  function apply(keepLimit) {
+    if (!keepLimit) st.limit = PAGE;
+    var pool = IT.filter(function (it) { return (!st.cat || String(it.g) === st.cat) && tokMatch(it); });
+    var n = { all: pool.length, avail: 0, low: 0, out: 0, upd: 0 };
+    pool.forEach(function (it) { if (it.s === "out") n.out++; else { n.avail++; if (it.s === "low") n.low++; } if (it.up.length) n.upd++; });
+    ["all", "avail", "low", "out", "upd"].forEach(function (k) { $("n-" + k).textContent = nf0.format(n[k]); });
+    shown = pool.filter(function (it) {
+      return st.stock === "all" || (st.stock === "upd" ? it.up.length > 0 : st.stock === "avail" ? it.s !== "out" : it.s === st.stock);
+    }).sort(st.stock === "upd" && st.sort === "name" ? upSort : SORTS[st.sort]);
+    draw();
+  }
+
+  var NA = '<span class="na">—</span>';
+  function rowHtml(it) {
+    var open = st.open === it.c, cur = CUR ? " (" + CUR.trim() + ")" : "";
+    var sc = it.s === "low" || it.s === "out" ? it.s : "in", sw = sc === "low" ? "Low" : sc === "out" ? "Out" : "";
+    var code = it.c !== it.n ? '<span class="code">' + hl(it.c) + "</span>" : "";
+    var price = it.p == null ? NA : "<b>" + nf2.format(it.p) + "</b>" + (it.ps === "I" ? '<span class="src">last invoice</span>' : "");
+    var mg = it.m == null ? NA : "<span" + (it.m < 0 ? ' class="neg"' : "") + ">" + nf1.format(it.m) + "%</span>";
+    return '<tr class="row' + (open ? " open" : "") + '" data-c="' + esc(it.c) + '" tabindex="0" aria-expanded="' + open + '">' +
+      '<td class="c-item"><div class="nm">' + hl(it.n) + "</div>" + (it.fn ? '<div class="use">' + hl(String(it.fn)) + "</div>" : "") +
+        (it.up.length ? '<div class="ups">' + it.up.map(function (u) { return '<span class="bd ' + u[0] + '">' + esc(u[1]) + "</span>"; }).join("") + "</div>" : "") +
+        '<div class="meta">' + code + "<span>" + esc(it.g) + "</span></div></td>" +
+      '<td data-l="Unit and pack"><span class="unit">' + esc(it.u) + "</span>" + (it.pk ? '<span class="pk">' + esc(it.pk) + "</span>" : "") + "</td>" +
+      '<td class="num" data-l="Available"><span class="av">' + (it.s === "sv" ? '<span class="sw sw-sv">Service</span>' :   // a service has no stock count
+        '<span class="dot d-' + sc + '"></span>' + nf0.format(it.a) + (sw ? ' <span class="sw sw-' + sc + '">' + sw + "</span>" : "")) + "</span></td>" +
+      '<td class="num" data-l="' + esc("Cost" + cur) + '">' + (it.k == null ? NA : nf2.format(it.k)) + "</td>" +
+      '<td class="num pr" data-l="' + esc(PL + cur) + '">' + price + "</td>" +
+      '<td class="num" data-l="Margin">' + mg + "</td>" +
+      '<td class="num" data-l="' + esc("RRP" + cur) + '">' + (it.r == null ? NA : nf2.format(it.r)) + "</td></tr>";
+  }
+  function detHtml(it) {
+    var d = [], stock;
+    if (it.s === "sv") stock = "Service or rental. No stock is counted";
+    else {
+      stock = nf0.format(it.as) + " " + esc(it.su) + " in all warehouses after open orders";
+      if (it.u !== it.su && it.f !== 1) stock += " (" + nf0.format(it.a) + " " + esc(it.u) + " of " + nf0.format(it.f) + " " + esc(it.su) + ")";
+      if (it.oo > 0) stock += ". " + nf0.format(it.oo) + " " + esc(it.su) + " on order";
+    }
+    if (it.fn) d.push(["Use", esc(it.fn) + "."]);
+    if (it.pk) d.push(["Pack", esc(it.pk) + "."]);
+    d.push(["Stock", stock + "."]);
+    // where the stock is, when some of it is outside the main warehouse
+    if (Array.isArray(it.w) && it.w.length) d.push(["Where, in " + esc(it.su), it.w.map(function (x) {
+      return esc(x[0]) + " " + nf0.format(x[1]) + (x[1] < 0 ? (x[2] ? " (booked below zero)" : " (more reserved than in stock)") : "");
+    }).join(" · ")]);
+    d.push([esc(PL), it.p == null ? "Not set in ERPNext." : "List price" + (it.pd ? ", effective " + fd(it.pd) : "") + "."]);
+    if (it.k != null) d.push(["Cost", it.ks === "P" ? "Last purchase price" + (it.kd ? ", received " + fd(it.kd) : "") + "." : "Stock cost (FIFO). No purchase in the past two years."]);
+    if (it.kcp != null) d.push(["Cost change", (it.kcp > 0 ? "Up " : "Down ") + nf1.format(Math.abs(it.kcp)) + "% with the latest purchase" + (it.kd ? ", received " + fd(it.kd) : "") +
+      ". Before: " + esc(CUR) + nf2.format(it.kc[0]) + " per " + esc(it.u) + ", received " + fd(it.kc[1]) + "."]);
+    if (it.pcp != null) d.push(["Price change", (it.pcp > 0 ? "Up " : "Down ") + nf1.format(Math.abs(it.pcp)) + "%, first seen " + fd(it.pc[1]) +
+      ". Before: " + esc(CUR) + nf2.format(it.pc[0]) + " per " + esc(it.u) + "."]);
+    if (it.nw) d.push(["Added", "Item record created in ERPNext on " + fd(it.nw) + "."]);
+    if (it.rs) d.push(["Restocked", "Stock received on " + fd(it.rs) + "."]);
+    if (it.x && it.x.length) d.push(["Other units", it.x.map(function (x) { return esc(x[0]) + " " + esc(CUR) + nf2.format(x[1]); }).join(" · ")]);
+    if (it.r != null) d.push(["Retail price (RRP)", esc(CUR) + nf2.format(it.r) + " per " + esc(it.u)]);
+    return '<tr class="det"><td colspan="7"><div class="dgrid">' + d.map(function (x) { return '<div><span class="dl">' + x[0] + "</span>" + x[1] + "</div>"; }).join("") +
+      '<div class="dact"><button class="btn" type="button" data-copy="' + esc(it.c) + '">Copy price line</button></div></div></td></tr>';
+  }
+  function draw() {
+    var lim = Math.min(st.limit, shown.length), h = "";
+    for (var j = 0; j < lim; j++) { h += rowHtml(shown[j]); if (st.open === shown[j].c) h += detHtml(shown[j]); }
+    $("rows").innerHTML = h;
+    $("count").textContent = shown.length === IT.length ? "Showing all " + nf0.format(IT.length) + " items" :
+      "Showing " + nf0.format(shown.length) + " of " + nf0.format(IT.length) + " items";
+    var rest = shown.length - lim;
+    $("moreBox").hidden = rest <= 0;
+    if (rest > 0) $("more").textContent = "Show " + nf0.format(Math.min(PAGE, rest)) + " more (" + nf0.format(rest) + " left)";
+    $("empty").hidden = shown.length > 0;
+    if (!shown.length) $("emptyMsg").textContent = st.toks.length ? "No items match “" + $("q").value.trim() + "” with these filters. Try fewer words or a different spelling." : "No items match these filters.";
+    [].forEach.call(document.querySelectorAll("th[data-k]"), function (th) {
+      var k = th.getAttribute("data-k"), on = st.sort === k || (k === "price" && st.sort.indexOf("price") === 0);
+      if (on) th.setAttribute("aria-sort", st.sort === "price-asc" || st.sort === "name" ? "ascending" : "descending"); else th.removeAttribute("aria-sort");
+    });
+  }
+
+  function timeOf(ms) { var d = new Date(ms), h = d.getHours(), m = d.getMinutes(); return (h % 12 || 12) + ":" + (m < 10 ? "0" : "") + m + (h < 12 ? " am" : " pm"); }
+  function tick() {
+    if (!D) return;
+    var mins = Math.floor((now() - D.meta.as_at_ms) / 60000);
+    $("rfl").textContent = mins < 1 ? "Just now" : mins < 60 ? mins + " min ago" : timeOf(D.meta.as_at_ms);
+    $("rf").title = "Last update " + D.meta.as_at_label + ". Tap to refresh.";
+    warn();
+  }
+
+  // events
+  var timer;
+  $("q").addEventListener("input", function () {
+    clearTimeout(timer); var v = this.value;
+    timer = setTimeout(function () { st.toks = v.toUpperCase().split(/\s+/).filter(Boolean); st.open = null; apply(); }, 90);
+  });
+  $("q").addEventListener("keydown", function (e) { if (e.key === "Escape") { this.value = ""; st.toks = []; apply(); } });
+  $("cat").addEventListener("change", function () { st.cat = this.value; st.open = null; apply(); });
+  $("sort").addEventListener("change", function () { st.sort = this.value; apply(); });
+  function stock(v) {
+    st.stock = v;
+    [].forEach.call(document.querySelectorAll(".chip[data-s]"), function (x) { x.setAttribute("aria-pressed", x.getAttribute("data-s") === v ? "true" : "false"); });
+  }
+  [].forEach.call(document.querySelectorAll(".chip[data-s]"), function (b) {
+    b.addEventListener("click", function () { stock(b.getAttribute("data-s")); apply(); });
+  });
+  [].forEach.call(document.querySelectorAll("th[data-k] button"), function (btn) {
+    btn.addEventListener("click", function () {
+      var k = btn.parentNode.getAttribute("data-k");
+      st.sort = k === "price" ? (st.sort === "price-asc" ? "price-desc" : "price-asc") : k;
+      $("sort").value = st.sort; apply();
+    });
+  });
+  $("more").addEventListener("click", function () { st.limit += PAGE; draw(); });
+  $("clear").addEventListener("click", function () {
+    $("q").value = ""; st.toks = []; st.cat = ""; $("cat").value = ""; stock("all");
+    apply(); $("q").focus();
+  });
+  $("rows").addEventListener("click", function (e) {
+    var cb = e.target.closest("[data-copy]");
+    if (cb) {
+      var it = IT.filter(function (x) { return x.c === cb.getAttribute("data-copy"); })[0];
+      if (!it) return;
+      var line = it.n + (it.c !== it.n ? " (" + it.c + ")" : "") + ": " +
+        (it.p == null ? "no " + PL.toLowerCase() + " set" + (it.r != null ? ", retail price " + CUR + nf2.format(it.r) + " per " + it.u : "") :
+          PL.toLowerCase() + " " + CUR + nf2.format(it.p) + " per " + it.u) +
+        (it.s === "sv" ? " (service, as at " : ", " + nf0.format(it.a) + " " + it.u + " available (as at ") + D.meta.as_at_label + ")" +
+        (it.pk && !/^Sold per/.test(it.pk) ? ". Pack: " + it.pk : "");
+      var done = function () { toast("Copied"); };
+      var fallback = function () {
+        var ta = document.createElement("textarea"); ta.value = line; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); done(); } catch (er) { toast("Copy not available"); }
+        document.body.removeChild(ta);
+      };
+      try { navigator.clipboard.writeText(line).then(done, fallback); } catch (er) { fallback(); }
+      return;
+    }
+    var tr = e.target.closest("tr.row"); if (!tr) return;
+    var c = tr.getAttribute("data-c");
+    st.open = st.open === c ? null : c;
+    draw();
+    [].forEach.call($("rows").querySelectorAll("tr.row"), function (x) { if (x.getAttribute("data-c") === c) x.focus({ preventScroll: true }); });
+  });
+  $("rows").addEventListener("keydown", function (e) {
+    if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("row")) { e.preventDefault(); e.target.click(); }
+  });
+  document.addEventListener("keydown", function (e) {
+    var a = document.activeElement;
+    if (e.key === "/" && a !== $("q") && !(a && /INPUT|SELECT|TEXTAREA/.test(a.tagName)) && !$("app").hidden) { e.preventDefault(); $("q").focus(); }
+  });
+  $("rf").addEventListener("click", function () { load(true); });
+  $("retry").addEventListener("click", function () { load(false); });
+  $("pin").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var v = $("pinIn").value.trim();
+    if (GAS) pin = v;
+    else if (MODE === "pw") {
+      if (!v) { $("pinErr").textContent = "Type the password first."; $("pinErr").hidden = false; return; }
+      PW = v; try { sessionStorage.setItem(PWS, v); } catch (er) {}
+    } else {
+      var r = readKey(v); if (!r.key) { $("pinErr").hidden = false; return; }
+      RK = r; LINK = KEY = r.key; tried = {};
+      try { history.replaceState(null, "", "#k=" + KEY); } catch (er) {}
+    }
+    st.locked = false; show("loading"); load(false);
+  });
+
+  // auto refresh: poll (5 minutes on Apps Script, 2 on the static site, where a poll is one tiny file),
+  // and check again when the page comes back into view
+  // "This link does not open the list" can also mean the list has not been sent with a new key yet:
+  // while that form is up, look for a newer copy and try the keys again when one appears.
+  function recheck() {
+    if (GAS || !KEY || !deadT || st.busy) return;
+    get("meta.json?t=" + Date.now()).then(function (m) {
+      if (st.locked && m && typeof m.t === "number" && m.t !== deadT) load(false, true);
+    }, function () {});
+  }
+  setInterval(function () { if (document.hidden) return; if (st.locked) recheck(); else load(false, true); }, POLL_MS);
+  setInterval(tick, 30000);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) return;
+    if (st.locked) recheck();
+    else if (D && now() - D.meta.as_at_ms > POLL_MS) load(false, true);
+  });
+
+  if (!GAS) {
+    // the form that asks for a PIN on Apps Script asks for the link here
+    RK = readKey(location.hash);
+    LINK = RK.key;
+    KEY = LINK || saved();   // the key in the link goes first
+    ask(RK.got >= 0 && !KEY ? "cut" : "none", RK.got);
+    window.addEventListener("hashchange", function () {   // another link opened in this tab
+      var r = readKey(location.hash);
+      if (!r.key) return;
+      RK = r; LINK = r.key;
+      if (r.key !== KEY) { KEY = r.key; tried = {}; D = null; st.locked = false; show("loading"); load(false); }
+    });
+  }
+
+  load(false);
+})();
+</script>
+</body>
+</html>
